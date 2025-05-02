@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube History Tracker",
+  "version": "0.1.0",
+  "description": "Scrapes the YouTube history page and logs recent videos.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "notifications", 
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "*://www.youtube.com/feed/history*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:5000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/feed/history*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "YouTube History Tracker"
+  },
+  "icons": {
+    "16": "images/icon16.png",
+    "48": "images/icon48.png",
+    "128": "images/icon128.png"
+  }
+} 

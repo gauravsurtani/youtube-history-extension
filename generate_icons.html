@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>YouTube History Tracker - Icon Generator</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    canvas { border: 1px solid #ccc; margin: 10px; }
+    .container { display: flex; flex-direction: column; align-items: center; }
+    .buttons { margin: 20px 0; }
+    button { padding: 10px 15px; margin: 0 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>YouTube History Tracker - Icon Generator</h1>
+  <p>This tool generates placeholder icons for the extension. Right-click on each canvas and select "Save image as..." to save them.</p>
+  
+  <div class="container">
+    <div>
+      <h3>16x16 Icon</h3>
+      <canvas id="canvas16" width="16" height="16"></canvas>
+    </div>
+    
+    <div>
+      <h3>48x48 Icon</h3>
+      <canvas id="canvas48" width="48" height="48"></canvas>
+    </div>
+    
+    <div>
+      <h3>128x128 Icon</h3>
+      <canvas id="canvas128" width="128" height="128"></canvas>
+    </div>
+    
+    <div class="buttons">
+      <button id="generate">Generate Icons</button>
+      <button id="download16">Download 16x16</button>
+      <button id="download48">Download 48x48</button>
+      <button id="download128">Download 128x128</button>
+    </div>
+  </div>
+  
+  <script>
+    // Function to generate YouTube-like icon
+    function generateIcon(canvas) {
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      
+      // Clear canvas
+      ctx.clearRect(0, 0, width, height);
+      
+      // Draw red background (YouTube color)
+      ctx.fillStyle = '#cc0000';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw a play button triangle
+      ctx.fillStyle = 'white';
+      const triangleSize = width * 0.5;
+      const triangleX = width * 0.5;
+      const triangleY = height * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(triangleX - triangleSize/3, triangleY - triangleSize/2);
+      ctx.lineTo(triangleX + triangleSize/2, triangleY);
+      ctx.lineTo(triangleX - triangleSize/3, triangleY + triangleSize/2);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Draw clock hand to symbolize history
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = Math.max(1, width * 0.04);
+      
+      // Draw circle
+      ctx.beginPath();
+      ctx.arc(width * 0.7, height * 0.3, width * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+      
+      // Draw hands
+      ctx.beginPath();
+      ctx.moveTo(width * 0.7, height * 0.3);
+      ctx.lineTo(width * 0.7, height * 0.15);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(width * 0.7, height * 0.3);
+      ctx.lineTo(width * 0.8, height * 0.3);
+      ctx.stroke();
+    }
+    
+    // Function to download canvas as PNG
+    function downloadCanvas(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+    
+    // Get canvas elements
+    const canvas16 = document.getElementById('canvas16');
+    const canvas48 = document.getElementById('canvas48');
+    const canvas128 = document.getElementById('canvas128');
+    
+    // Set up event listeners
+    document.getElementById('generate').addEventListener('click', function() {
+      generateIcon(canvas16);
+      generateIcon(canvas48);
+      generateIcon(canvas128);
+    });
+    
+    document.getElementById('download16').addEventListener('click', function() {
+      downloadCanvas(canvas16, 'icon16.png');
+    });
+    
+    document.getElementById('download48').addEventListener('click', function() {
+      downloadCanvas(canvas48, 'icon48.png');
+    });
+    
+    document.getElementById('download128').addEventListener('click', function() {
+      downloadCanvas(canvas128, 'icon128.png');
+    });
+    
+    // Generate icons on page load
+    window.onload = function() {
+      generateIcon(canvas16);
+      generateIcon(canvas48);
+      generateIcon(canvas128);
+    };
+  </script>
+</body>
+</html> 
