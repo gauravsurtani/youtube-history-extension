@@ -221,8 +221,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // --- Load Data ---
 
-  chrome.storage.local.get(['watchedHistory'], function(result) {
+  const scrapeWarning = document.getElementById('scrapeWarning');
+  const scrapeWarningText = document.getElementById('scrapeWarningText');
+
+  chrome.storage.local.get(['watchedHistory', 'scrapeWarning', 'scrapeWarningMessage'], function(result) {
     loading.style.display = 'none';
+
+    // Show scrape warning banner if selectors are broken or storage errored
+    if (result.scrapeWarning) {
+      scrapeWarning.style.display = 'flex';
+      if (result.scrapeWarningMessage) {
+        scrapeWarningText.textContent = result.scrapeWarningMessage;
+      }
+    }
 
     allHistory = result.watchedHistory || [];
     filteredHistory = allHistory;

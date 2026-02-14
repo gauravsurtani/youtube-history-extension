@@ -148,6 +148,21 @@
       justify-content: center;
       margin-top: 12px;
     }
+    .warning-bar {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffc107;
+      border-radius: 4px;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .warning-bar .warning-icon {
+      flex-shrink: 0;
+    }
     .hidden {
       display: none;
     }
@@ -155,6 +170,12 @@
 </head>
 <body>
   <h3>YouTube History Tracker</h3>
+
+  <!-- Scrape Warning Banner -->
+  <div id="scrapeWarning" class="warning-bar" style="display: none;">
+    <span class="warning-icon">&#x26A0;</span>
+    <span id="scrapeWarningText">Scraping may not be working. YouTube may have changed its page structure.</span>
+  </div>
 
   <!-- Action Bar -->
   <div id="actionBar" class="action-bar">
