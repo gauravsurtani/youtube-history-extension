@@ -1,18 +1,15 @@
 {
   "manifest_version": 3,
   "name": "YouTube History Tracker",
-  "version": "0.1.0",
-  "description": "Scrapes the YouTube history page and logs recent videos.",
+  "version": "1.0.0",
+  "description": "Track and export your YouTube watch history. Works offline, no server needed.",
   "permissions": [
     "storage",
-    "scripting",
-    "notifications", 
+    "notifications",
     "contextMenus"
   ],
   "host_permissions": [
-    "*://www.youtube.com/feed/history*",
-    "http://localhost:3000/*",
-    "http://127.0.0.1:5000/*"
+    "*://www.youtube.com/feed/history*"
   ],
   "background": {
     "service_worker": "background.js"

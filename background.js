@@ -3,7 +3,7 @@
 // Handle extension installation or update
 chrome.runtime.onInstalled.addListener(() => {
   console.log("YouTube History Tracker Extension Installed/Updated.");
-  
+
   // Initialize storage if needed
   chrome.storage.local.get(['watchedHistory'], function(result) {
     if (!result.watchedHistory) {
@@ -11,7 +11,10 @@ chrome.runtime.onInstalled.addListener(() => {
       console.log("Initialized empty watch history storage.");
     }
   });
-  
+
+  // Clean up orphaned storage keys from previous versions
+  chrome.storage.local.remove(['lastSentVideoUrls', 'apiStatus']);
+
   // Show an instructions notification when the extension is first installed
   chrome.notifications.create({
     type: 'basic',
@@ -38,77 +41,13 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-// Track API connection status
-let apiStatus = {
-  lastAttempt: null,
-  lastSuccess: null,
-  errorCount: 0,
-  connected: false
-};
-
-// Store API status in chrome.storage for popup access
-function updateApiStatus() {
-  chrome.storage.local.set({ apiStatus }, function() {
-    console.log("API status updated:", apiStatus);
-  });
-}
-
 // Listen for messages from content script
 chrome.runtime.onMessage.addListener(
   function(request, sender, sendResponse) {
-    console.log("Message received in background:", request);
-    
     if (request.action === "logHistory") {
-      // Process history data sent from content script
       console.log("History data received from content script:", request.data);
-      // The storage is now handled directly in content.js
       sendResponse({status: "received"});
     }
-    else if (request.action === "apiSuccess") {
-      // Update API status on successful connection
-      apiStatus.lastAttempt = new Date().toISOString();
-      apiStatus.lastSuccess = new Date().toISOString();
-      apiStatus.connected = true;
-      apiStatus.errorCount = 0;
-      apiStatus.lastResponse = request.data.apiResponse;
-      
-      // Show success notification occasionally
-      if (Math.random() < 0.1) { // 10% chance to show notification to avoid spamming
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: 'images/icon128.png',
-          title: 'YouTube History Connected to API',
-          message: `Successfully sent ${request.data.count} videos to local API.`,
-          priority: 1
-        });
-      }
-      
-      updateApiStatus();
-      sendResponse({status: "received"});
-    }
-    else if (request.action === "apiError") {
-      // Update API status on error
-      apiStatus.lastAttempt = new Date().toISOString();
-      apiStatus.connected = false;
-      apiStatus.errorCount++;
-      apiStatus.lastError = request.error;
-      
-      // Show error notification on first few errors
-      if (apiStatus.errorCount <= 3) {
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: 'images/icon128.png',
-          title: 'YouTube History API Error',
-          message: `Error connecting to local API: ${request.error}. Make sure your local API server is running.`,
-          priority: 2
-        });
-      }
-      
-      updateApiStatus();
-      sendResponse({status: "received"});
-    }
-    
-    // Return true to indicate async response
     return true;
   }
 );
@@ -136,19 +75,3 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
 
 // Initial badge update
 updateBadge();
-
-// Example: Listen for messages from content script (if needed later)
-/*
-chrome.runtime.onMessage.addListener(
-  function(request, sender, sendResponse) {
-    console.log("Message received in background:", request);
-    if (request.action === "logHistory") {
-      // Process history data sent from content script
-      console.log("History data from content script:", request.data);
-      // Example: Store it using chrome.storage.local.set(...)
-    }
-    // To send an asynchronous response:
-    // return true;
-  }
-);
-*/ 

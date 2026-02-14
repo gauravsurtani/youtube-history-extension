@@ -3,19 +3,72 @@
 <head>
   <title>YT History Tracker</title>
   <style>
-    body { 
-      width: 350px; 
-      max-height: 500px;
-      font-family: Arial, sans-serif; 
+    body {
+      width: 350px;
+      max-height: 550px;
+      font-family: Arial, sans-serif;
       padding: 10px;
       margin: 0;
       overflow-y: auto;
     }
-    h3 { 
-      margin-top: 0; 
+    h3 {
+      margin-top: 0;
       color: #cc0000;
       border-bottom: 1px solid #eee;
       padding-bottom: 8px;
+    }
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #eee;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 4px;
+    }
+    .action-btn {
+      background: #cc0000;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .action-btn:hover {
+      background: #a00;
+    }
+    .action-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .action-btn-danger {
+      background: #666;
+    }
+    .action-btn-danger:hover {
+      background: #c5221f;
+    }
+    .video-count {
+      font-size: 12px;
+      color: #606060;
+    }
+    .search-container {
+      margin-bottom: 8px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: #cc0000;
     }
     #historyList {
       list-style-type: none;
@@ -56,33 +109,44 @@
       color: #666;
       padding: 20px 0;
     }
-    .status-bar {
+    .load-more-btn {
+      width: 100%;
       padding: 8px;
-      border-radius: 4px;
-      margin: 8px 0;
-      font-size: 12px;
+      background: #f0f0f0;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #333;
+      margin-top: 8px;
+    }
+    .load-more-btn:hover {
+      background: #e0e0e0;
+    }
+    .confirm-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
       display: flex;
       align-items: center;
+      justify-content: center;
+      z-index: 100;
     }
-    .status-icon {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 8px;
+    .confirm-dialog {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
-    .connected {
-      background-color: #e6f4ea;
-      color: #137333;
-    }
-    .connected .status-icon {
-      background-color: #137333;
-    }
-    .disconnected {
-      background-color: #fce8e6;
-      color: #c5221f;
-    }
-    .disconnected .status-icon {
-      background-color: #c5221f;
+    .confirm-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
     }
     .hidden {
       display: none;
@@ -91,28 +155,42 @@
 </head>
 <body>
   <h3>YouTube History Tracker</h3>
-  
-  <!-- API Connection Status -->
-  <div id="apiStatus" class="hidden">
-    <div id="apiConnected" class="status-bar connected hidden">
-      <div class="status-icon"></div>
-      <span>Connected to local API</span>
-    </div>
-    <div id="apiDisconnected" class="status-bar disconnected hidden">
-      <div class="status-icon"></div>
-      <span>Disconnected from local API</span>
+
+  <!-- Action Bar -->
+  <div id="actionBar" class="action-bar">
+    <span id="videoCount" class="video-count"></span>
+    <div class="action-buttons">
+      <button id="downloadCsv" class="action-btn" title="Download as CSV">&#x2B73; CSV</button>
+      <button id="clearHistory" class="action-btn action-btn-danger" title="Clear all history">&#x2715; Clear</button>
     </div>
   </div>
-  
+
+  <!-- Search Bar -->
+  <div class="search-container">
+    <input type="text" id="searchInput" class="search-input" placeholder="Search by title or channel...">
+  </div>
+
   <div id="loading" class="loading">Loading your watch history...</div>
-  
+
   <div id="historyContainer">
     <ul id="historyList"></ul>
     <div id="emptyHistory" class="empty-history" style="display: none;">
       No watch history found yet. Visit your YouTube history page to start tracking!
     </div>
   </div>
+  <button id="loadMore" class="load-more-btn" style="display: none;">Load More</button>
+
+  <!-- Clear Confirmation Dialog -->
+  <div id="clearConfirm" class="confirm-overlay" style="display: none;">
+    <div class="confirm-dialog">
+      <p>Are you sure you want to clear all history?</p>
+      <div class="confirm-buttons">
+        <button id="confirmClear" class="action-btn action-btn-danger">Yes, Clear</button>
+        <button id="cancelClear" class="action-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script src="popup.js"></script>
 </body>
-</html> 
+</html>
