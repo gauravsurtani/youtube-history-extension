@@ -3,7 +3,7 @@
 // Handle extension installation or update
 chrome.runtime.onInstalled.addListener(() => {
   console.log("YouTube History Tracker Extension Installed/Updated.");
-  
+
   // Initialize storage if needed
   chrome.storage.local.get(['watchedHistory'], function(result) {
     if (!result.watchedHistory) {
@@ -11,7 +11,13 @@ chrome.runtime.onInstalled.addListener(() => {
       console.log("Initialized empty watch history storage.");
     }
   });
-  
+
+  // Clean up orphaned storage keys from previous versions
+  chrome.storage.local.remove(['lastSentVideoUrls', 'apiStatus']);
+
+  // Clear any stale scrape warnings
+  chrome.storage.local.set({ scrapeWarning: false });
+
   // Show an instructions notification when the extension is first installed
   chrome.notifications.create({
     type: 'basic',
@@ -27,7 +33,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "openYouTubeHistory",
     title: "Open YouTube History Page",
-    contexts: ["action"] // "action" is the context for extension icon
+    contexts: ["action"]
   });
 });
 
@@ -38,77 +44,49 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-// Track API connection status
-let apiStatus = {
-  lastAttempt: null,
-  lastSuccess: null,
-  errorCount: 0,
-  connected: false
-};
-
-// Store API status in chrome.storage for popup access
-function updateApiStatus() {
-  chrome.storage.local.set({ apiStatus }, function() {
-    console.log("API status updated:", apiStatus);
-  });
-}
-
 // Listen for messages from content script
 chrome.runtime.onMessage.addListener(
   function(request, sender, sendResponse) {
-    console.log("Message received in background:", request);
-    
     if (request.action === "logHistory") {
-      // Process history data sent from content script
       console.log("History data received from content script:", request.data);
-      // The storage is now handled directly in content.js
       sendResponse({status: "received"});
     }
-    else if (request.action === "apiSuccess") {
-      // Update API status on successful connection
-      apiStatus.lastAttempt = new Date().toISOString();
-      apiStatus.lastSuccess = new Date().toISOString();
-      apiStatus.connected = true;
-      apiStatus.errorCount = 0;
-      apiStatus.lastResponse = request.data.apiResponse;
-      
-      // Show success notification occasionally
-      if (Math.random() < 0.1) { // 10% chance to show notification to avoid spamming
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: 'images/icon128.png',
-          title: 'YouTube History Connected to API',
-          message: `Successfully sent ${request.data.count} videos to local API.`,
-          priority: 1
-        });
-      }
-      
-      updateApiStatus();
+    else if (request.action === "selectorsBroken") {
+      // YouTube DOM selectors aren't finding any videos — warn the user
+      chrome.action.setBadgeText({ text: "!" });
+      chrome.action.setBadgeBackgroundColor({ color: '#FF9800' }); // Orange warning
+      chrome.storage.local.set({ scrapeWarning: true });
+
+      chrome.notifications.create('selectorWarning', {
+        type: 'basic',
+        iconUrl: 'images/icon128.png',
+        title: 'YouTube History Tracker',
+        message: 'Scraping may be broken. YouTube may have changed its page structure. No videos were found.',
+        priority: 2
+      });
       sendResponse({status: "received"});
     }
-    else if (request.action === "apiError") {
-      // Update API status on error
-      apiStatus.lastAttempt = new Date().toISOString();
-      apiStatus.connected = false;
-      apiStatus.errorCount++;
-      apiStatus.lastError = request.error;
-      
-      // Show error notification on first few errors
-      if (apiStatus.errorCount <= 3) {
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: 'images/icon128.png',
-          title: 'YouTube History API Error',
-          message: `Error connecting to local API: ${request.error}. Make sure your local API server is running.`,
-          priority: 2
-        });
-      }
-      
-      updateApiStatus();
+    else if (request.action === "selectorsRecovered") {
+      // Selectors are working again — clear the warning
+      chrome.storage.local.set({ scrapeWarning: false });
+      updateBadge(); // Restore normal badge
       sendResponse({status: "received"});
     }
-    
-    // Return true to indicate async response
+    else if (request.action === "storageError") {
+      // Storage write failed (likely quota exceeded)
+      chrome.action.setBadgeText({ text: "!" });
+      chrome.action.setBadgeBackgroundColor({ color: '#F44336' }); // Red error
+      chrome.storage.local.set({ scrapeWarning: true, scrapeWarningMessage: 'Storage error: ' + request.error });
+
+      chrome.notifications.create('storageError', {
+        type: 'basic',
+        iconUrl: 'images/icon128.png',
+        title: 'YouTube History Tracker',
+        message: 'Storage error: ' + request.error + '. Try clearing some history.',
+        priority: 2
+      });
+      sendResponse({status: "received"});
+    }
     return true;
   }
 );
@@ -118,10 +96,11 @@ function updateBadge() {
   chrome.storage.local.get(['watchedHistory'], function(result) {
     if (result.watchedHistory) {
       const count = result.watchedHistory.length;
-      // Only show badge if we have tracked videos
       if (count > 0) {
         chrome.action.setBadgeText({ text: count.toString() });
-        chrome.action.setBadgeBackgroundColor({ color: '#cc0000' }); // YouTube red
+        chrome.action.setBadgeBackgroundColor({ color: '#cc0000' });
+      } else {
+        chrome.action.setBadgeText({ text: '' });
       }
     }
   });
@@ -136,19 +115,3 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
 
 // Initial badge update
 updateBadge();
-
-// Example: Listen for messages from content script (if needed later)
-/*
-chrome.runtime.onMessage.addListener(
-  function(request, sender, sendResponse) {
-    console.log("Message received in background:", request);
-    if (request.action === "logHistory") {
-      // Process history data sent from content script
-      console.log("History data from content script:", request.data);
-      // Example: Store it using chrome.storage.local.set(...)
-    }
-    // To send an asynchronous response:
-    // return true;
-  }
-);
-*/ 
